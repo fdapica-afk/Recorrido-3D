@@ -1,7 +1,7 @@
 /* Recorrido 3D · © 2026 Fernando Dapica · Todos los derechos reservados. */
 /* Recorrido 3D – service worker: funciona sin conexión.
    Cuando cambies index.html, sube también este archivo cambiando la versión. */
-const CACHE = 'recorrido3d-v2.9.0';
+const CACHE = 'recorrido3d-v2.9.2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-192.png', './icons/maskable-512.png',
