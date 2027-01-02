@@ -1,7 +1,7 @@
 /* Recorrido 3D · © 2026 Fernando Dapica · Todos los derechos reservados. */
 /* Recorrido 3D – service worker: funciona sin conexión.
    Cuando cambies index.html, sube también este archivo cambiando la versión. */
-const CACHE = 'recorrido3d-v2.9.67';
+const CACHE = 'recorrido3d-v2.9.68';
 const ASSETS = ['./', './index.html', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-192.png', './icons/maskable-512.png',
@@ -26,6 +26,9 @@ self.addEventListener('fetch', e => {
   }));
 });
 
+/* A dónde lleva cada aviso. El buzón manda '#att' tanto en los recordatorios (🏹) como en «¿Vienes?»: los recordatorios van al calendario */
+const sitio = n => n.u === '#att' && /^🏹/.test(n.t) ? '#cal' : !n.u && /^🧪/.test(n.t) ? '#av' : n.u || '';
+
 /* Avisos en el móvil: el buzón da un toque y aquí se recoge qué hay que enseñar */
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
@@ -40,7 +43,9 @@ self.addEventListener('push', e => {
       }
     } catch (_) {}
     if (!L.length) L = [{ id: 'r3d', t: 'Recorrido 3D', b: 'Tienes un aviso nuevo. Toca para verlo.', u: '' }];
-    await Promise.all(L.map(n => self.registration.showNotification(n.t, { body: n.b, tag: n.id, icon: './icons/icon-192.png', data: { u: n.u || '' } })));
+    // los que llevan más de un día en el panel se quitan al llegar otro
+    try { (await self.registration.getNotifications()).forEach(n => { if (Date.now() - n.timestamp > 864e5) n.close(); }); } catch (_) {}
+    await Promise.all(L.map(n => self.registration.showNotification(n.t, { body: n.b, tag: n.id, icon: './icons/icon-192.png', data: { u: sitio(n) } })));
   })());
 });
 self.addEventListener('notificationclick', e => {
@@ -48,7 +53,8 @@ self.addEventListener('notificationclick', e => {
   const u = (e.notification.data && e.notification.data.u) || '';
   e.waitUntil((async () => {
     const L = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (L.length) { const c = L[0]; await c.focus(); c.postMessage({ av: u }); return; }
+    const c = L.find(x => x.visibilityState === 'visible') || L[0];
+    if (c) try { await c.focus(); c.postMessage({ av: u }); return; } catch (_) {}
     await clients.openWindow(new URL('./' + u, self.registration.scope).href);
   })());
 });
